@@ -131,9 +131,9 @@ export function CatalogPage({ catalog }: CatalogPageProps) {
                   )}
                   <strong>{data.total}</strong> {data.total === 1 ? 'product' : 'products'}
                 </>
-              ) : (
+              ) : status === 'loading' ? (
                 'Loading products…'
-              )}
+              ) : null}
               {status === 'loading' && data && <span className={styles.spinner} aria-label="Updating" />}
             </p>
             <label className={styles.sort}>

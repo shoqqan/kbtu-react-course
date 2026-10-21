@@ -32,7 +32,8 @@ pnpm deploy     # build and publish dist/ to the gh-pages branch (folder midterm
 - **120 initial records** in `products.json` (6 categories × 20 items), copied to `localStorage`
   on first run, so new listings and stock changes survive a reload.
 - Every call waits **300–800 ms** (`delay()` in `src/shared/api/fake-server.ts`) and fails
-  with **5 % probability** (`FAILURE_RATE`). Set it to `1` to always see the error state.
+  with **5 % probability** (`FAILURE_RATE`), except the very first request of a session, so the
+  app never opens on an error. Set it to `1` to see the error state on every later request.
 - Read calls accept an `AbortSignal`; aborting rejects immediately.
 - **Reset demo data** in the footer returns to the original 120 products.
 

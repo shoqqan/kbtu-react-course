@@ -39,8 +39,12 @@ export function latency() {
   return 300 + Math.random() * 500
 }
 
+let requestCount = 0
+
 export function maybeFail(message: string) {
-  if (Math.random() < FAILURE_RATE) throw new ApiError(503, message)
+  // The very first request of a session always succeeds, so the app never opens on an error screen.
+  requestCount += 1
+  if (requestCount > 1 && Math.random() < FAILURE_RATE) throw new ApiError(503, message)
 }
 
 export function isAbortError(error: unknown) {
