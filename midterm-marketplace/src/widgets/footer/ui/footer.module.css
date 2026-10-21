@@ -1,0 +1,29 @@
+.footer {
+  margin-top: 64px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 20px var(--gutter);
+  font-size: 0.85rem;
+}
+
+.inner p {
+  margin: 0;
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink);
+}

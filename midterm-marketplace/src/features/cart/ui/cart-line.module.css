@@ -1,0 +1,58 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.title:hover {
+  color: var(--accent);
+}
+
+.unit {
+  font-size: 0.85rem;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sum {
+  min-width: 100px;
+  color: var(--ink);
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .line {
+    flex-wrap: wrap;
+  }
+
+  .controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sum {
+    min-width: 0;
+  }
+}

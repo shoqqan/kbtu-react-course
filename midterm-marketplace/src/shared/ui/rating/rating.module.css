@@ -1,0 +1,38 @@
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.sm {
+  font-size: 0.8rem;
+}
+
+.md {
+  font-size: 0.95rem;
+}
+
+.none {
+  color: var(--muted);
+}
+
+.stars {
+  position: relative;
+  display: inline-block;
+  color: var(--border-strong);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+.filled {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  color: var(--star);
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--muted);
+}

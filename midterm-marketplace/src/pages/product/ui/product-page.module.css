@@ -1,0 +1,205 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.crumbs a,
+.crumbs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.crumbs a:hover,
+.crumbs button:hover {
+  text-decoration: underline;
+}
+
+.current {
+  color: var(--ink);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 40px;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.price {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.buy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.buyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.buyRow > button {
+  flex: 1;
+}
+
+.note,
+.added {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.added {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.note a,
+.added a {
+  color: var(--accent-strong);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.facts div {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.facts dt {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.subheading {
+  margin: 6px 0 6px;
+  font-size: 1.05rem;
+}
+
+.description {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+.skeletonCrumbs {
+  width: 240px;
+  height: 16px;
+}
+
+.skeletonImage {
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+}
+
+.skeletonTitle {
+  width: 70%;
+  height: 36px;
+}
+
+.skeletonLine {
+  width: 40%;
+  height: 18px;
+}
+
+.skeletonPrice {
+  width: 30%;
+  height: 40px;
+}
+
+.skeletonBlock {
+  height: 180px;
+  border-radius: var(--radius-lg);
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .layout > :first-child {
+    max-width: 420px;
+    width: 100%;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .buyRow > button {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}

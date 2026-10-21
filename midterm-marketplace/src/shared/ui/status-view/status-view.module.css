@@ -1,0 +1,45 @@
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.error {
+  border-color: rgb(190 18 60 / 0.35);
+  background: var(--danger-soft);
+}
+
+.success {
+  border-style: solid;
+  border-color: rgb(21 128 61 / 0.3);
+  background: var(--success-soft);
+}
+
+.icon {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.title {
+  margin: 6px 0 0;
+  font-size: 1.2rem;
+}
+
+.message {
+  max-width: 46ch;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}

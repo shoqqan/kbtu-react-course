@@ -1,0 +1,72 @@
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pages {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page,
+.arrow {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.page:hover:not(:disabled),
+.arrow:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.page:disabled,
+.arrow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.active,
+.active:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.active:disabled {
+  opacity: 1;
+}
+
+.gap {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--muted);
+}
+
+@media (max-width: 520px) {
+  .arrow {
+    flex: 1;
+  }
+
+  .pages {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+}
