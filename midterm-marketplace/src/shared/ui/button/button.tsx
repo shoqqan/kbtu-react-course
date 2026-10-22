@@ -1,4 +1,5 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, ComponentPropsWithRef } from 'react'
+import { createLink, type LinkComponent } from '@tanstack/react-router'
 import styles from './button.module.css'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -17,12 +18,16 @@ export function Button({ variant = 'secondary', size = 'md', className, type = '
   return <button type={type} className={classes(variant, size, className)} {...rest} />
 }
 
-interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+interface ButtonAnchorProps extends ComponentPropsWithRef<'a'> {
   variant?: Variant
   size?: Size
 }
 
-/** A link that looks like a button (used for navigation, e.g. "Browse catalog"). */
-export function ButtonLink({ variant = 'secondary', size = 'md', className, ...rest }: ButtonLinkProps) {
+function ButtonAnchor({ variant = 'secondary', size = 'md', className, ...rest }: ButtonAnchorProps) {
   return <a className={classes(variant, size, className)} {...rest} />
 }
+
+const RouterButtonAnchor = createLink(ButtonAnchor)
+
+/** A router link that looks like a button: <ButtonLink to="/cart" variant="primary">. */
+export const ButtonLink: LinkComponent<typeof ButtonAnchor> = (props) => <RouterButtonAnchor {...props} />

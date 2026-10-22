@@ -1,5 +1,4 @@
 import { ProductCard, type Product } from '@entities/product'
-import { paths } from '@shared/lib/router'
 import styles from './product-grid.module.css'
 
 interface ProductGridProps {
@@ -15,7 +14,7 @@ export function ProductGrid({ products, stale = false }: ProductGridProps) {
         // The id comes from the API and never changes, so React keeps each card
         // matched to its product when the list is sorted or paginated.
         <li key={product.id}>
-          <ProductCard product={product} href={paths.product(product.id)} />
+          <ProductCard product={product} />
         </li>
       ))}
     </ul>

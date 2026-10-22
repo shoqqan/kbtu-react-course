@@ -1,12 +1,20 @@
 import { useState } from 'react'
+import { resetProducts, useDataVersionStore } from '@entities/product'
+import { useCartStore } from '@features/cart'
+import { useFiltersStore } from '@features/catalog-filters'
 import { Button } from '@shared/ui/button'
 import styles from './footer.module.css'
 
-interface FooterProps {
-  onResetData: () => void
+/** Wipes everything the user changed and remounts the current page. */
+function resetDemoData() {
+  resetProducts()
+  // getState() reads/calls a store outside of React rendering (we are in an event handler).
+  useCartStore.getState().clear()
+  useFiltersStore.getState().reset()
+  useDataVersionStore.getState().bump()
 }
 
-export function Footer({ onResetData }: FooterProps) {
+export function Footer() {
   // Two-step confirmation without window.confirm(): first click arms, second click resets.
   const [confirming, setConfirming] = useState(false)
 
@@ -23,7 +31,7 @@ export function Footer({ onResetData }: FooterProps) {
               size="sm"
               variant="danger"
               onClick={() => {
-                onResetData()
+                resetDemoData()
                 setConfirming(false)
               }}
             >

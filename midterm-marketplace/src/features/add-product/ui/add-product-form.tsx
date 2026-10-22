@@ -207,7 +207,7 @@ export function AddProductForm({ onCreated }: AddProductFormProps) {
 
       <aside className={styles.preview} aria-label="Preview">
         <p className={styles.previewLabel}>Live preview</p>
-        <ProductCard product={preview} />
+        <ProductCard product={preview} linked={false} />
       </aside>
     </div>
   )

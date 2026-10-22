@@ -11,8 +11,10 @@
     "deploy": "pnpm build && gh-pages -d dist -e midterm-marketplace --add"
   },
   "dependencies": {
+    "@tanstack/react-router": "^1.170.45",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

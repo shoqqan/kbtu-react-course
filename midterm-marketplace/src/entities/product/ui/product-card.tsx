@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Badge } from '@shared/ui/badge'
 import { Rating } from '@shared/ui/rating'
 import { formatPrice, formatRelativeDate } from '@shared/lib/format'
@@ -9,11 +10,11 @@ import styles from './product-card.module.css'
 
 interface ProductCardProps {
   product: Product
-  /** Where the card links to. Without it the card is static (used for the form preview). */
-  href?: string
+  /** Links to the product page. Off for the form preview, where the product doesn't exist yet. */
+  linked?: boolean
 }
 
-export function ProductCard({ product, href }: ProductCardProps) {
+export function ProductCard({ product, linked = true }: ProductCardProps) {
   const content = (
     <>
       <ProductThumb emoji={product.emoji} category={product.category} />
@@ -35,10 +36,10 @@ export function ProductCard({ product, href }: ProductCardProps) {
     </>
   )
 
-  return href ? (
-    <a href={href} className={`${styles.card} ${styles.link}`}>
+  return linked ? (
+    <Link to="/product/$productId" params={{ productId: product.id }} className={`${styles.card} ${styles.link}`}>
       {content}
-    </a>
+    </Link>
   ) : (
     <article className={styles.card}>{content}</article>
   )

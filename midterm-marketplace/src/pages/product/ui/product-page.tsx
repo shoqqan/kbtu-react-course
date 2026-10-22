@@ -1,16 +1,16 @@
 import { useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   CATEGORY_META,
   CONDITION_LABEL,
   ProductThumb,
   StockBadge,
   useProduct,
-  type Category,
   type Product,
 } from '@entities/product'
-import type { Cart } from '@features/cart'
+import { selectQuantityOf, useCartStore } from '@features/cart'
+import { useFiltersStore } from '@features/catalog-filters'
 import { formatPrice, formatRelativeDate } from '@shared/lib/format'
-import { paths } from '@shared/lib/router'
 import { Badge } from '@shared/ui/badge'
 import { Button, ButtonLink } from '@shared/ui/button'
 import { QuantityStepper } from '@shared/ui/quantity-stepper'
@@ -20,12 +20,10 @@ import styles from './product-page.module.css'
 
 interface ProductPageProps {
   id: number
-  cart: Cart
-  onBrowseCategory: (category: Category) => void
 }
 
-/** App renders this with `key={id}`, so opening another product resets all state below. */
-export function ProductPage({ id, cart, onBrowseCategory }: ProductPageProps) {
+/** The route renders this with `key={id}`, so opening another product resets all state below. */
+export function ProductPage({ id }: ProductPageProps) {
   const { state, retry } = useProduct(id)
 
   switch (state.status) {
@@ -34,7 +32,7 @@ export function ProductPage({ id, cart, onBrowseCategory }: ProductPageProps) {
     case 'not-found':
       return (
         <StatusView icon="🕳️" title="Product not found" message={state.error}>
-          <ButtonLink href={paths.catalog} variant="primary">
+          <ButtonLink to="/" variant="primary">
             Back to catalog
           </ButtonLink>
         </StatusView>
@@ -45,31 +43,37 @@ export function ProductPage({ id, cart, onBrowseCategory }: ProductPageProps) {
           <Button variant="primary" onClick={retry}>
             Try again
           </Button>
-          <ButtonLink href={paths.catalog}>Back to catalog</ButtonLink>
+          <ButtonLink to="/">Back to catalog</ButtonLink>
         </StatusView>
       )
     case 'success':
-      return <ProductDetails product={state.product} cart={cart} onBrowseCategory={onBrowseCategory} />
+      return <ProductDetails product={state.product} />
   }
 }
 
 interface ProductDetailsProps {
   product: Product
-  cart: Cart
-  onBrowseCategory: (category: Category) => void
 }
 
-function ProductDetails({ product, cart, onBrowseCategory }: ProductDetailsProps) {
-  const inCart = cart.quantityOf(product.id)
+function ProductDetails({ product }: ProductDetailsProps) {
+  const navigate = useNavigate()
+  const inCart = useCartStore(selectQuantityOf(product.id))
+  const addToCart = useCartStore((state) => state.add)
+  const browseCategory = useFiltersStore((state) => state.browseCategory)
   const available = product.stock - inCart
 
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
 
   function handleAdd() {
-    cart.add(product, quantity)
+    addToCart(product, quantity)
     setJustAdded(true)
     setQuantity(1)
+  }
+
+  function handleBrowseCategory() {
+    browseCategory(product.category)
+    navigate({ to: '/' })
   }
 
   const category = CATEGORY_META[product.category]
@@ -77,9 +81,9 @@ function ProductDetails({ product, cart, onBrowseCategory }: ProductDetailsProps
   return (
     <article className={styles.page}>
       <nav className={styles.crumbs} aria-label="Breadcrumbs">
-        <a href={paths.catalog}>Catalog</a>
+        <Link to="/">Catalog</Link>
         <span aria-hidden="true">/</span>
-        <button type="button" onClick={() => onBrowseCategory(product.category)}>
+        <button type="button" onClick={handleBrowseCategory}>
           {category.label}
         </button>
         <span aria-hidden="true">/</span>
@@ -117,12 +121,12 @@ function ProductDetails({ product, cart, onBrowseCategory }: ProductDetailsProps
             )}
             {justAdded && (
               <p className={styles.added} role="status">
-                ✓ Added. You have {inCart} in your cart. <a href={paths.cart}>Go to cart →</a>
+                ✓ Added. You have {inCart} in your cart. <Link to="/cart">Go to cart →</Link>
               </p>
             )}
             {!justAdded && inCart > 0 && (
               <p className={styles.note}>
-                {inCart} already in your cart. <a href={paths.cart}>View cart</a>
+                {inCart} already in your cart. <Link to="/cart">View cart</Link>
               </p>
             )}
           </div>
@@ -152,7 +156,7 @@ function ProductDetails({ product, cart, onBrowseCategory }: ProductDetailsProps
           </section>
 
           <div>
-            <ButtonLink href={paths.catalog} variant="ghost">
+            <ButtonLink to="/" variant="ghost">
               ← Back to results
             </ButtonLink>
           </div>

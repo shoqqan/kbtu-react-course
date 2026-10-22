@@ -2,10 +2,9 @@ export {
   DEFAULT_FILTERS,
   countActiveFilters,
   parsePrice,
-  useCatalogFilters,
+  useFiltersStore,
   type CatalogFilters,
-  type CatalogFiltersApi,
   type FiltersPatch,
-} from './model/use-catalog-filters'
+} from './model/filters-store'
 export { FiltersPanel } from './ui/filters-panel'
 export { SearchBar } from './ui/search-bar'

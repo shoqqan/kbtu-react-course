@@ -1,9 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { ProductThumb } from '@entities/product'
 import { formatPrice } from '@shared/lib/format'
-import { paths } from '@shared/lib/router'
 import { Button } from '@shared/ui/button'
 import { QuantityStepper } from '@shared/ui/quantity-stepper'
-import type { CartItem } from '../model/use-cart'
+import type { CartItem } from '../model/cart-store'
 import styles from './cart-line.module.css'
 
 interface CartLineProps {
@@ -18,9 +18,9 @@ export function CartLine({ item, disabled, onQuantityChange, onRemove }: CartLin
     <li className={styles.line}>
       <ProductThumb emoji={item.emoji} category={item.category} size="sm" />
       <div className={styles.info}>
-        <a href={paths.product(item.productId)} className={styles.title}>
+        <Link to="/product/$productId" params={{ productId: item.productId }} className={styles.title}>
           {item.title}
-        </a>
+        </Link>
         <span className={styles.unit}>{formatPrice(item.price)} each</span>
       </div>
       <div className={styles.controls}>

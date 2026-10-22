@@ -2,7 +2,8 @@
 
 A React single-page marketplace for new and second-hand goods. You can browse 120 listings,
 search, filter, sort and paginate them, open a product, add it to the cart, place an order and
-publish your own listing. Built with **React 19 + TypeScript + Vite**, no UI or state libraries.
+publish your own listing. Built with **React 19 + TypeScript + Vite**, **TanStack Router** for routing
+and **Zustand** for shared state. No UI library.
 
 **Live:** https://shoqqan.github.io/kbtu-react-course/midterm-marketplace/
 
@@ -49,49 +50,72 @@ pnpm deploy     # build and publish dist/ to the gh-pages branch (folder midterm
 | Sorting | newest, price ↑/↓, top rated, most reviewed |
 | Pagination | `Pagination`, 12 per page, done by the API |
 | Loading / error / empty / success | skeleton grid, `StatusView` with **Try again**, "Nothing found" with **Reset filters**, results; same on product, form and cart pages |
-| Effect cleanup | `AbortController` in `useProducts`/`useProduct`, `clearTimeout` in `useDebounce`, `removeEventListener` in `useHashRoute` |
+| Effect cleanup | `AbortController` in `useProducts`/`useProduct`, `clearTimeout` in `useDebounce` |
 | Race conditions | an aborted (old) request never writes its result; `useProduct` also uses an `ignore` flag |
 | Stable keys | `product.id` / `item.productId`; skeleton placeholders use the index (static list, no data) |
-| State reset via key | `<ProductPage key={id}>` and `<main key={dataVersion}>` |
-| No direct DOM manipulation | only React state; `window` is used just for `hashchange` and scrolling |
+| State reset via key | `<ProductPage key={productId}>` in `ProductRoute`, and `<main key={dataVersion}>` in `RootLayout` |
+| No direct DOM manipulation | only React state, router and stores; `window` is used just to scroll up on page change |
 
-## Component tree and where state lives
+## Routing — TanStack Router
+
+Code-based routes in `src/app/router/router.ts`, with hash history (`#/product/12`) so GitHub Pages
+needs no server config:
+
+| Path | Component |
+| --- | --- |
+| `/` | `CatalogPage` |
+| `/product/$productId` | `ProductRoute` → `<ProductPage key={productId} />`. `params.parse` turns the id into a number; a non-numeric id is a 404 |
+| `/sell` | `SellPage` |
+| `/cart` | `CartPage` |
+| anything else | the root route's `notFoundComponent` |
+
+The root route renders `RootLayout` (Header, `<Outlet />`, Footer). Links are typed `<Link to="/product/$productId" params={…}>`
+(the `Register` declaration checks paths and params at compile time). `ButtonLink` is `createLink()` around a styled `<a>`,
+and `useNavigate()` redirects after publishing a listing.
+
+The router reuses `ProductPage` when only `$productId` changes, so `ProductRoute` passes `key={productId}`
+to make React mount a fresh page (quantity, "Added ✓" and the loading state reset).
+
+## State — Zustand stores and local `useState`
+
+| Store | File | Holds | Why global |
+| --- | --- | --- | --- |
+| `useFiltersStore` | `features/catalog-filters/model/filters-store.ts` | search, category, condition, price range, in-stock, sort, page | `CatalogPage` unmounts on a product page; filters must survive the round trip. The breadcrumb on a product page also sets the category |
+| `useCartStore` | `features/cart/model/cart-store.ts` | cart items (persisted to `localStorage` by the `persist` middleware) | header badge, product page and cart page all use it |
+| `useDataVersionStore` | `entities/product/model/data-version-store.ts` | `dataVersion` | the footer bumps it, the layout uses it as `<main key>` to remount the page after "Reset demo data" |
+
+- Actions update immutably (`set((state) => ({ items: state.items.map(...) }))`). `update(patch)` sets the filter **and**
+  `page: 1` in one `set`, so there is one render and one fetch.
+- Components subscribe with **selectors** (`useCartStore(selectCartCount)`), so the header re-renders only when the
+  count changes, not on every cart edit. Count, total and quantity-in-cart are derived in selectors, never stored.
+- Stores are read by pages; leaf components (`FiltersPanel`, `SearchBar`, `CartLine`, `QuantityStepper`, `ProductCard`)
+  stay prop-controlled and don't know about Zustand.
+- **Local `useState`** for state only one component needs: the form draft and errors (`AddProductForm`), quantity
+  and `justAdded` (`ProductDetails`), checkout status (`CartPage`), `filtersOpen` (`CatalogPage`), `confirming` (`Footer`).
+- **Data fetching stays in `useEffect`** (`useProducts`, `useProduct`), not in route loaders. This shows effect
+  dependencies, cleanup with `AbortController` and race-condition handling.
 
 ```
-App                         route (useHashRoute), catalog filters, cart, dataVersion
-├─ Header                   props: route, cartCount
-├─ <main key={dataVersion}>
-│  ├─ CatalogPage           debounced values; filtersOpen (mobile); fetch state in useProducts
-│  │  ├─ SearchBar          controlled by props
-│  │  ├─ FiltersPanel       controlled by props, owns nothing
-│  │  ├─ ProductGrid → ProductCard ×12   key = product.id
-│  │  ├─ Pagination
-│  │  └─ StatusView         error / empty
-│  ├─ ProductPage key={id}  fetch state (useProduct)
-│  │  └─ ProductDetails     quantity, justAdded → QuantityStepper, Rating, Badge
-│  ├─ SellPage
-│  │  └─ AddProductForm     form draft, submitAttempted, submitting, serverError
-│  └─ CartPage              checkout status → CartLine ×N → QuantityStepper
-└─ Footer                   confirming (two-step reset)
+RouterProvider
+└─ RootLayout               reads dataVersion
+   ├─ Header                reads cart count (selector), current path
+   ├─ <main key={dataVersion}> → <Outlet/>
+   │  ├─ CatalogPage        reads filters store; debounced values; filtersOpen; fetch state in useProducts
+   │  │  ├─ SearchBar, FiltersPanel       controlled by props
+   │  │  ├─ ProductGrid → ProductCard ×12 key = product.id
+   │  │  ├─ Pagination
+   │  │  └─ StatusView      error / empty
+   │  ├─ ProductRoute → ProductPage key={productId}   fetch state (useProduct)
+   │  │  └─ ProductDetails  reads/updates cart store; quantity, justAdded
+   │  ├─ SellPage → AddProductForm        local form state
+   │  └─ CartPage           reads cart store; checkout status → CartLine ×N
+   └─ Footer                confirming; resets all stores
 ```
-
-**Why state is placed where it is**
-
-- **Filters live in `App`** (`useCatalogFilters`), because `CatalogPage` unmounts when you open
-  a product, and the filters must still be there when you come back.
-- **The cart lives in `App`** (`useCart`), because the header badge, the product page and the cart page all read it.
-  It is synced to `localStorage` in an effect.
-- **The form draft lives in `AddProductForm`.** Nobody else needs half-typed values; the parent
-  only gets the created product through `onCreated`.
-- **Quantity and "Added ✓" live in `ProductDetails`.** Because App renders `ProductPage` with
-  `key={id}`, opening another product gives a fresh component and this state resets.
-- **Derived values are never stored**: validation errors, "Showing 13–24 of 87", cart count and
-  total, the active filter count and the loading status (`result.key !== requestKey`).
 
 ## How API data reaches the UI
 
-1. A filter change calls `catalog.update(patch)`, which sets the filter **and** `page: 1` in one
-   immutable update (React batches it into one render).
+1. A filter change calls the store's `update(patch)`, which sets the filter **and** `page: 1` in one
+   immutable `set` (one render).
 2. `CatalogPage` re-renders. Text fields go through `useDebounce`, so the request waits until typing stops.
 3. `useProducts` gets new primitive dependencies, so its effect re-runs. The cleanup aborts the previous request first.
 4. `getProducts` resolves. `setResult` stores the data together with the key of the request it answers.
@@ -101,14 +125,11 @@ App                         route (useHashRoute), catalog filters, cart, dataVer
 
 ```
 src/
-  app/        App shell, entry point, global styles
+  app/        router (routes, hash history), RootLayout, entry point, global styles
   pages/      catalog, product, sell, cart
   widgets/    header, footer, product-grid
-  features/   catalog-filters, cart, add-product
-  entities/   product: types, constants, API + seed JSON, data hooks, ProductCard
-  shared/     fake-server helpers, router, useDebounce, formatters,
+  features/   catalog-filters (store + UI), cart (store + CartLine), add-product
+  entities/   product: types, constants, API + seed JSON, data hooks, data-version store, ProductCard
+  shared/     fake-server helpers, useDebounce, formatters,
               ui: Button, Badge, Rating, Pagination, StatusView, QuantityStepper
 ```
-
-Routing is hash-based (`#/`, `#/product/12`, `#/sell`, `#/cart`), so the app works on GitHub
-Pages without server configuration.

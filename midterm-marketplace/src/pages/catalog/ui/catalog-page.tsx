@@ -5,7 +5,7 @@ import {
   FiltersPanel,
   parsePrice,
   SearchBar,
-  type CatalogFiltersApi,
+  useFiltersStore,
 } from '@features/catalog-filters'
 import { ProductGrid, ProductGridSkeleton } from '@widgets/product-grid'
 import { useDebounce } from '@shared/lib/use-debounce'
@@ -16,12 +16,12 @@ import styles from './catalog-page.module.css'
 
 const PAGE_SIZE = 12
 
-interface CatalogPageProps {
-  catalog: CatalogFiltersApi
-}
-
-export function CatalogPage({ catalog }: CatalogPageProps) {
-  const { filters, update, setPage, reset } = catalog
+export function CatalogPage() {
+  // Filters live in a global store so they survive a visit to a product page.
+  const filters = useFiltersStore((state) => state.filters)
+  const update = useFiltersStore((state) => state.update)
+  const setPage = useFiltersStore((state) => state.setPage)
+  const reset = useFiltersStore((state) => state.reset)
 
   // Inputs update instantly; the request waits until typing stops.
   const search = useDebounce(filters.search, 400)

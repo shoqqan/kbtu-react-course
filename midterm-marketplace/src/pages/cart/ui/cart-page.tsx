@@ -1,16 +1,11 @@
 import { useState } from 'react'
 import { placeOrder } from '@entities/product'
-import { CartLine, type Cart } from '@features/cart'
+import { CartLine, selectCartCount, selectCartTotal, useCartStore } from '@features/cart'
 import { getErrorMessage } from '@shared/api/fake-server'
 import { formatPrice, pluralize } from '@shared/lib/format'
-import { paths } from '@shared/lib/router'
 import { Button, ButtonLink } from '@shared/ui/button'
 import { StatusView } from '@shared/ui/status-view'
 import styles from './cart-page.module.css'
-
-interface CartPageProps {
-  cart: Cart
-}
 
 type Checkout =
   | { status: 'idle' }
@@ -18,20 +13,27 @@ type Checkout =
   | { status: 'error'; error: string }
   | { status: 'done'; orderId: string; total: number }
 
-export function CartPage({ cart }: CartPageProps) {
+export function CartPage() {
+  const items = useCartStore((state) => state.items)
+  const count = useCartStore(selectCartCount)
+  const total = useCartStore(selectCartTotal)
+  const setQuantity = useCartStore((state) => state.setQuantity)
+  const remove = useCartStore((state) => state.remove)
+  const clear = useCartStore((state) => state.clear)
+
   const [checkout, setCheckout] = useState<Checkout>({ status: 'idle' })
   const submitting = checkout.status === 'submitting'
 
   async function handleCheckout() {
-    // Snapshot of this render: `cart.total` here is the total the user clicked on.
-    const total = cart.total
+    // `total` and `items` are the snapshot of the render the user clicked in.
+    const orderTotal = total
     setCheckout({ status: 'submitting' })
     try {
       const { orderId } = await placeOrder(
-        cart.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+        items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
       )
-      cart.clear()
-      setCheckout({ status: 'done', orderId, total })
+      clear()
+      setCheckout({ status: 'done', orderId, total: orderTotal })
     } catch (error) {
       setCheckout({ status: 'error', error: getErrorMessage(error) })
     }
@@ -50,17 +52,17 @@ export function CartPage({ cart }: CartPageProps) {
           </>
         }
       >
-        <ButtonLink href={paths.catalog} variant="primary">
+        <ButtonLink to="/" variant="primary">
           Continue shopping
         </ButtonLink>
       </StatusView>
     )
   }
 
-  if (cart.items.length === 0) {
+  if (items.length === 0) {
     return (
       <StatusView icon="🛒" title="Your cart is empty" message="Find something you like in the catalog.">
-        <ButtonLink href={paths.catalog} variant="primary">
+        <ButtonLink to="/" variant="primary">
           Browse catalog
         </ButtonLink>
       </StatusView>
@@ -72,13 +74,13 @@ export function CartPage({ cart }: CartPageProps) {
       <h1 className={styles.title}>Your cart</h1>
       <div className={styles.layout}>
         <ul className={styles.lines}>
-          {cart.items.map((item) => (
+          {items.map((item) => (
             <CartLine
               key={item.productId}
               item={item}
               disabled={submitting}
-              onQuantityChange={cart.setQuantity}
-              onRemove={cart.remove}
+              onQuantityChange={setQuantity}
+              onRemove={remove}
             />
           ))}
         </ul>
@@ -86,8 +88,8 @@ export function CartPage({ cart }: CartPageProps) {
         <aside className={styles.summary}>
           <h2>Summary</h2>
           <div className={styles.row}>
-            <span>{pluralize(cart.count, 'item')}</span>
-            <span>{formatPrice(cart.total)}</span>
+            <span>{pluralize(count, 'item')}</span>
+            <span>{formatPrice(total)}</span>
           </div>
           <div className={styles.row}>
             <span>Delivery</span>
@@ -95,7 +97,7 @@ export function CartPage({ cart }: CartPageProps) {
           </div>
           <div className={`${styles.row} ${styles.total}`}>
             <span>Total</span>
-            <span>{formatPrice(cart.total)}</span>
+            <span>{formatPrice(total)}</span>
           </div>
           {checkout.status === 'error' && (
             <p className={styles.error} role="alert">
@@ -105,7 +107,7 @@ export function CartPage({ cart }: CartPageProps) {
           <Button variant="primary" size="lg" onClick={handleCheckout} disabled={submitting}>
             {submitting ? 'Placing order…' : 'Place order'}
           </Button>
-          <Button variant="ghost" size="sm" onClick={cart.clear} disabled={submitting}>
+          <Button variant="ghost" size="sm" onClick={clear} disabled={submitting}>
             Clear cart
           </Button>
         </aside>

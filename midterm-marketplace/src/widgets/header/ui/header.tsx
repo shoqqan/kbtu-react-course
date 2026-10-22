@@ -1,48 +1,44 @@
-import { paths, type Route } from '@shared/lib/router'
+import { Link, useLocation } from '@tanstack/react-router'
+import { selectCartCount, useCartStore } from '@features/cart'
 import styles from './header.module.css'
 
-interface HeaderProps {
-  route: Route
-  cartCount: number
-}
-
-export function Header({ route, cartCount }: HeaderProps) {
-  const isCatalog = route.name === 'catalog' || route.name === 'product'
+export function Header() {
+  // The selector returns a number, so the header re-renders only when the count changes.
+  const cartCount = useCartStore(selectCartCount)
+  const pathname = useLocation({ select: (location) => location.pathname })
+  // Product pages belong to the catalog section of the nav.
+  const isCatalog = pathname === '/' || pathname.startsWith('/product/')
 
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <a href={paths.catalog} className={styles.logo}>
+        <Link to="/" activeOptions={{ exact: true }} className={styles.logo}>
           <span className={styles.mark} aria-hidden="true">
             🛍️
           </span>
           Bazaar
-        </a>
+        </Link>
 
         <nav className={styles.nav} aria-label="Main">
-          <a
-            href={paths.catalog}
+          <Link
+            to="/"
+            activeOptions={{ exact: true }}
             className={isCatalog ? `${styles.link} ${styles.active}` : styles.link}
-            aria-current={isCatalog ? 'page' : undefined}
           >
             Catalog
-          </a>
-          <a
-            href={paths.sell}
-            className={route.name === 'sell' ? `${styles.link} ${styles.active}` : styles.link}
-            aria-current={route.name === 'sell' ? 'page' : undefined}
-          >
+          </Link>
+          <Link to="/sell" className={styles.link} activeProps={{ className: styles.active }}>
             Sell an item
-          </a>
-          <a
-            href={paths.cart}
-            className={route.name === 'cart' ? `${styles.cart} ${styles.cartActive}` : styles.cart}
-            aria-current={route.name === 'cart' ? 'page' : undefined}
+          </Link>
+          <Link
+            to="/cart"
+            className={styles.cart}
+            activeProps={{ className: styles.cartActive }}
             aria-label={`Cart, ${cartCount} items`}
           >
             🛒 <span className={styles.cartLabel}>Cart</span>
             {cartCount > 0 && <span className={styles.count}>{cartCount}</span>}
-          </a>
+          </Link>
         </nav>
       </div>
     </header>

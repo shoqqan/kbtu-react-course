@@ -1,1 +1,1 @@
-export { ProductPage } from './ui/product-page'
+export { ProductRoute } from './ui/product-route'

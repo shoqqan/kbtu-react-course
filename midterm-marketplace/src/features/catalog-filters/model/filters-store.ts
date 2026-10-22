@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { create } from 'zustand'
 import type { Category, Condition, SortKey } from '@entities/product'
 
 /**
@@ -46,29 +46,30 @@ export function parsePrice(value: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
-/**
- * Lives in App (not in CatalogPage) so the filters survive a trip to a
- * product page and back: CatalogPage unmounts, App does not.
- */
-export function useCatalogFilters() {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS)
-
-  // Any filter change sends the user back to page 1 — in the same update,
-  // so React renders once with both values (batching) and fetches once.
-  function update(patch: FiltersPatch) {
-    setFilters((prev) => ({ ...prev, ...patch, page: 1 }))
-  }
-
-  function setPage(page: number) {
-    setFilters((prev) => ({ ...prev, page }))
-  }
-
-  function reset() {
-    // Keep the chosen sort order; it is a view preference, not a filter.
-    setFilters((prev) => ({ ...DEFAULT_FILTERS, sort: prev.sort }))
-  }
-
-  return { filters, update, setPage, reset }
+interface FiltersState {
+  filters: CatalogFilters
+  update: (patch: FiltersPatch) => void
+  setPage: (page: number) => void
+  reset: () => void
+  browseCategory: (category: Category) => void
 }
 
-export type CatalogFiltersApi = ReturnType<typeof useCatalogFilters>
+/**
+ * Global store, not CatalogPage state: the catalog unmounts when a product is
+ * opened, and the filters must still be there when the user comes back.
+ */
+export const useFiltersStore = create<FiltersState>()((set) => ({
+  filters: DEFAULT_FILTERS,
+
+  // Any filter change sends the user back to page 1 — in the same update,
+  // so React renders once with both values and the catalog fetches once.
+  update: (patch) => set((state) => ({ filters: { ...state.filters, ...patch, page: 1 } })),
+
+  setPage: (page) => set((state) => ({ filters: { ...state.filters, page } })),
+
+  // Keep the chosen sort order; it is a view preference, not a filter.
+  reset: () => set((state) => ({ filters: { ...DEFAULT_FILTERS, sort: state.filters.sort } })),
+
+  // Breadcrumb on a product page: "show me everything in this category".
+  browseCategory: (category) => set((state) => ({ filters: { ...DEFAULT_FILTERS, sort: state.filters.sort, category } })),
+}))

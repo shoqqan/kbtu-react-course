@@ -1,6 +1,6 @@
 import { CATEGORIES, CATEGORY_META, CONDITIONS, CONDITION_LABEL } from '@entities/product'
 import { Button } from '@shared/ui/button'
-import { parsePrice, type CatalogFilters, type FiltersPatch } from '../model/use-catalog-filters'
+import { parsePrice, type CatalogFilters, type FiltersPatch } from '../model/filters-store'
 import styles from './filters-panel.module.css'
 
 interface FiltersPanelProps {
