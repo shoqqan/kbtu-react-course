@@ -3,7 +3,7 @@ import { ProductThumb } from '@entities/product'
 import { formatPrice } from '@shared/lib/format'
 import { Button } from '@shared/ui/button'
 import { QuantityStepper } from '@shared/ui/quantity-stepper'
-import type { CartItem } from '../model/cart-store'
+import type { CartItem } from '../model/cart-slice'
 import styles from './cart-line.module.css'
 
 interface CartLineProps {

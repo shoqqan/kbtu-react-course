@@ -1,18 +1,14 @@
-export type {
-  Category,
-  Condition,
-  NewProduct,
-  OrderLine,
-  Product,
-  ProductPage,
-  ProductQuery,
-  SortKey,
-} from './model/types'
+export type { Category, Condition, NewProduct, Product, ProductPage, ProductQuery, SortKey } from './model/types'
 export { CATEGORIES, CATEGORY_META, CITIES, CONDITIONS, CONDITION_LABEL, SORT_OPTIONS } from './model/constants'
-export { useProducts } from './model/use-products'
-export { useProduct } from './model/use-product'
-export { useDataVersionStore } from './model/data-version-store'
-export { createProduct, placeOrder, resetProducts } from './api/products-api'
+export {
+  useCreateProductMutation,
+  useDeleteProductMutation,
+  useGetMyProductsQuery,
+  useGetProductQuery,
+  useGetProductsQuery,
+} from './api/product-api'
+// The "server" table is shared with the order entity (placing an order decrements stock).
+export { productsTable } from './api/products-server'
 export { ProductCard } from './ui/product-card'
 export { ProductThumb } from './ui/product-thumb'
 export { StockBadge } from './ui/stock-badge'

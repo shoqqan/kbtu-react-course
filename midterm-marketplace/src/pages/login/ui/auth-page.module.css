@@ -1,0 +1,28 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 440px;
+  margin: 24px auto;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 6px 0 0;
+}
+
+.switch {
+  margin: 0;
+  text-align: center;
+}
+
+.switch a {
+  color: var(--accent-strong);
+  font-weight: 600;
+}

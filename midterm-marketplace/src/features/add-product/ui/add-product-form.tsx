@@ -1,31 +1,35 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   CATEGORIES,
   CATEGORY_META,
   CITIES,
   CONDITIONS,
   CONDITION_LABEL,
-  createProduct,
   ProductCard,
+  useCreateProductMutation,
   type Category,
   type Condition,
   type Product,
 } from '@entities/product'
 import { getErrorMessage } from '@shared/api/fake-server'
 import { Button } from '@shared/ui/button'
+import { Field } from '@shared/ui/field'
 import { EMOJI_CHOICES, EMPTY_FORM, toNewProduct, validate, type ProductForm } from '../model/form'
 import styles from './add-product-form.module.css'
 
 interface AddProductFormProps {
+  /** Pre-fills "Your name or shop" with the logged-in user's name. */
+  defaultSeller?: string
   onCreated: (product: Product) => void
 }
 
-export function AddProductForm({ onCreated }: AddProductFormProps) {
+export function AddProductForm({ defaultSeller = '', onCreated }: AddProductFormProps) {
   // The form owns its draft: nobody else needs half-typed values.
-  const [form, setForm] = useState<ProductForm>(EMPTY_FORM)
+  const [form, setForm] = useState<ProductForm>(() => ({ ...EMPTY_FORM, seller: defaultSeller }))
   const [submitAttempted, setSubmitAttempted] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  // RTK Query tracks the request status; on success it invalidates the catalog and "My listings".
+  const [createProduct, { isLoading: submitting }] = useCreateProductMutation()
   // Read the clock once (lazy initializer) instead of on every render.
   const [draftCreatedAt] = useState(() => new Date().toISOString())
 
@@ -48,19 +52,18 @@ export function AddProductForm({ onCreated }: AddProductFormProps) {
     setSubmitAttempted(true)
     if (hasErrors) return
 
-    setSubmitting(true)
     setServerError(null)
     try {
-      const product = await createProduct(toNewProduct(form))
+      // unwrap() turns the mutation result into a normal promise: data or a thrown error.
+      const product = await createProduct(toNewProduct(form)).unwrap()
       onCreated(product)
     } catch (error) {
       setServerError(getErrorMessage(error))
-      setSubmitting(false)
     }
   }
 
   function handleClear() {
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, seller: defaultSeller })
     setSubmitAttempted(false)
     setServerError(null)
   }
@@ -210,25 +213,5 @@ export function AddProductForm({ onCreated }: AddProductFormProps) {
         <ProductCard product={preview} linked={false} />
       </aside>
     </div>
-  )
-}
-
-interface FieldProps {
-  label: string
-  error?: string
-  hint?: string
-  children: ReactNode
-}
-
-function Field({ label, error, hint, children }: FieldProps) {
-  return (
-    <label className={styles.field}>
-      <span className={styles.label}>
-        {label}
-        {hint && <span className={styles.hint}>{hint}</span>}
-      </span>
-      {children}
-      {error && <span className={styles.error}>{error}</span>}
-    </label>
   )
 }

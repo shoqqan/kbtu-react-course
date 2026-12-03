@@ -18,10 +18,12 @@ export interface Product {
   reviews: number
   /** ISO date string. */
   createdAt: string
+  /** Id of the user who published it. The 120 seed products have none. */
+  sellerId?: string
 }
 
 /** What the "Sell an item" form sends to the API; the server fills in the rest. */
-export type NewProduct = Omit<Product, 'id' | 'rating' | 'reviews' | 'createdAt'>
+export type NewProduct = Omit<Product, 'id' | 'rating' | 'reviews' | 'createdAt' | 'sellerId'>
 
 export interface ProductQuery {
   search: string
@@ -41,9 +43,4 @@ export interface ProductPage {
   page: number
   totalPages: number
   pageSize: number
-}
-
-export interface OrderLine {
-  productId: number
-  quantity: number
 }

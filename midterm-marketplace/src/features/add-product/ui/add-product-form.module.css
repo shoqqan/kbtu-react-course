@@ -21,30 +21,6 @@
   gap: 16px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.label {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.hint {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.error {
-  color: var(--danger);
-  font-size: 0.8rem;
-}
-
 .emojiField {
   margin: 0;
   padding: 0;

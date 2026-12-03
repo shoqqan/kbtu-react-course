@@ -1,13 +1,19 @@
 import { useState } from 'react'
-import { SORT_OPTIONS, useProducts, type SortKey } from '@entities/product'
+import { SORT_OPTIONS, useGetProductsQuery, type SortKey } from '@entities/product'
 import {
   countActiveFilters,
   FiltersPanel,
+  filtersReset,
+  filtersUpdated,
+  pageChanged,
   parsePrice,
   SearchBar,
-  useFiltersStore,
+  selectFilters,
+  type FiltersPatch,
 } from '@features/catalog-filters'
 import { ProductGrid, ProductGridSkeleton } from '@widgets/product-grid'
+import { getErrorMessage } from '@shared/api/fake-server'
+import { useAppDispatch, useAppSelector } from '@shared/lib/store'
 import { useDebounce } from '@shared/lib/use-debounce'
 import { Button } from '@shared/ui/button'
 import { Pagination } from '@shared/ui/pagination'
@@ -17,11 +23,11 @@ import styles from './catalog-page.module.css'
 const PAGE_SIZE = 12
 
 export function CatalogPage() {
-  // Filters live in a global store so they survive a visit to a product page.
-  const filters = useFiltersStore((state) => state.filters)
-  const update = useFiltersStore((state) => state.update)
-  const setPage = useFiltersStore((state) => state.setPage)
-  const reset = useFiltersStore((state) => state.reset)
+  // Filters live in the Redux store so they survive a visit to a product page.
+  const filters = useAppSelector(selectFilters)
+  const dispatch = useAppDispatch()
+  const update = (patch: FiltersPatch) => dispatch(filtersUpdated(patch))
+  const reset = () => dispatch(filtersReset())
 
   // Inputs update instantly; the request waits until typing stops.
   const search = useDebounce(filters.search, 400)
@@ -29,7 +35,9 @@ export function CatalogPage() {
   const maxPrice = useDebounce(filters.maxPrice, 500)
   const typing = search !== filters.search
 
-  const { status, data, error, retry } = useProducts({
+  // RTK Query: a new argument means a new cache entry and a new request; the old request
+  // is aborted. Returning to filters seen before is instant (served from the cache).
+  const { data, error, isError, isFetching, refetch } = useGetProductsQuery({
     search,
     category: filters.category,
     condition: filters.condition,
@@ -40,21 +48,24 @@ export function CatalogPage() {
     page: filters.page,
     pageSize: PAGE_SIZE,
   })
+  // `data` keeps the last successful result while the next one loads, so the old page
+  // stays on screen (dimmed) instead of flickering to a skeleton.
+  const status = isFetching ? 'loading' : isError ? 'error' : 'success'
 
   const activeCount = countActiveFilters(filters)
   // Pure UI state, only matters on narrow screens; nobody outside this page needs it.
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   function handlePageChange(page: number) {
-    setPage(page)
+    dispatch(pageChanged(page))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function renderResults() {
     if (status === 'error') {
       return (
-        <StatusView icon="⚠️" tone="error" title="Couldn’t load products" message={error}>
-          <Button variant="primary" onClick={retry}>
+        <StatusView icon="⚠️" tone="error" title="Couldn’t load products" message={getErrorMessage(error)}>
+          <Button variant="primary" onClick={refetch}>
             Try again
           </Button>
         </StatusView>

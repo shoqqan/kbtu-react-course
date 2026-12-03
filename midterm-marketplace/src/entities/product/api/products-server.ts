@@ -1,36 +1,15 @@
-import { ApiError, delay, latency, maybeFail } from '@shared/api/fake-server'
-import type { NewProduct, OrderLine, Product, ProductPage, ProductQuery, SortKey } from '../model/types'
+import { ApiError, delay, latency, localTable, maybeFail } from '@shared/api/fake-server'
+import { requireUser } from '@shared/api/fake-auth'
+import type { NewProduct, Product, ProductPage, ProductQuery, SortKey } from '../model/types'
 import seed from './products.json'
 
-const STORAGE_KEY = 'bazaar:products:v1'
+/**
+ * The "products service" of the simulated backend. Components never call these
+ * functions directly: they go through the RTK Query endpoints in `product-api.ts`.
+ */
 
-/** In-memory copy of the "database"; localStorage is the persistent copy. */
-let table: Product[] | null = null
-
-function readTable(): Product[] {
-  if (table) return table
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      table = JSON.parse(raw) as Product[]
-      return table
-    }
-  } catch {
-    // Broken JSON or blocked storage: fall back to the seed below.
-  }
-  table = seed as Product[]
-  writeTable(table)
-  return table
-}
-
-function writeTable(next: Product[]) {
-  table = next
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // Storage full or disabled: keep working from memory.
-  }
-}
+/** The "database": 120 seed products, copied to localStorage on first run. */
+export const productsTable = localTable<Product>('bazaar:products:v1', () => seed as Product[])
 
 const COMPARATORS: Record<SortKey, (a: Product, b: Product) => number> = {
   newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
@@ -46,7 +25,7 @@ export async function getProducts(query: ProductQuery, signal?: AbortSignal): Pr
   maybeFail('Could not load products. The server did not respond.')
 
   const search = query.search.trim().toLowerCase()
-  const matches = readTable().filter(
+  const matches = productsTable.read().filter(
     (p) =>
       (query.category === 'all' || p.category === query.category) &&
       (query.condition === 'all' || p.condition === query.condition) &&
@@ -80,56 +59,52 @@ export async function getProductById(id: number, signal?: AbortSignal): Promise<
   await delay(latency(), signal)
   maybeFail('Could not load this product. Please try again.')
 
-  const product = readTable().find((p) => p.id === id)
+  const product = productsTable.read().find((p) => p.id === id)
   if (!product) throw new ApiError(404, `There is no product with id ${id}.`)
   return product
 }
 
-/** POST /products */
-export async function createProduct(input: NewProduct): Promise<Product> {
+/** GET /products/mine — listings of the logged-in user. Needs a token. */
+export async function getMyProducts(token: string | null, signal?: AbortSignal): Promise<Product[]> {
+  await delay(latency(), signal)
+  const user = requireUser(token)
+  maybeFail('Could not load your listings. Please try again.')
+
+  return productsTable
+    .read()
+    .filter((p) => p.sellerId === user.id)
+    .toSorted(COMPARATORS.newest)
+}
+
+/** POST /products — needs a token; the listing belongs to that user. */
+export async function createProduct(input: NewProduct, token: string | null): Promise<Product> {
   await delay(latency())
+  const user = requireUser(token)
   maybeFail('The listing was not published: the server is busy. Your data is kept, try again.')
 
-  const rows = readTable()
+  const rows = productsTable.read()
   const product: Product = {
     ...input,
     id: rows.reduce((max, p) => Math.max(max, p.id), 0) + 1,
+    sellerId: user.id,
     rating: 0,
     reviews: 0,
     createdAt: new Date().toISOString(),
   }
-  writeTable([product, ...rows])
+  productsTable.write([product, ...rows])
   return product
 }
 
-/** POST /orders — checks stock for every line and decrements it. */
-export async function placeOrder(lines: OrderLine[]): Promise<{ orderId: string }> {
+/** DELETE /products/:id — only the seller may remove a listing. */
+export async function deleteProduct(id: number, token: string | null): Promise<{ id: number }> {
   await delay(latency())
-  maybeFail('Payment service is unavailable. Your cart is kept, try again.')
+  const user = requireUser(token)
+  maybeFail('The listing was not removed: the server is busy. Try again.')
 
-  const rows = readTable()
-  for (const line of lines) {
-    const product = rows.find((p) => p.id === line.productId)
-    if (!product) throw new ApiError(404, 'One of the products was removed from the marketplace.')
-    if (product.stock < line.quantity) {
-      throw new ApiError(409, `Only ${product.stock} × “${product.title}” left in stock.`)
-    }
-  }
-  writeTable(
-    rows.map((p) => {
-      const line = lines.find((l) => l.productId === p.id)
-      return line ? { ...p, stock: p.stock - line.quantity } : p
-    }),
-  )
-  return { orderId: `BZ-${Date.now().toString(36).toUpperCase()}` }
-}
-
-/** Drops everything the user added or bought and goes back to the 120 seed products. */
-export function resetProducts() {
-  table = null
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Nothing to remove.
-  }
+  const rows = productsTable.read()
+  const product = rows.find((p) => p.id === id)
+  if (!product) throw new ApiError(404, 'This listing was already removed.')
+  if (product.sellerId !== user.id) throw new ApiError(403, 'You can only remove your own listings.')
+  productsTable.write(rows.filter((p) => p.id !== id))
+  return { id }
 }

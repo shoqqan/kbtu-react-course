@@ -1,39 +1,46 @@
 import { useState } from 'react'
-import { placeOrder } from '@entities/product'
-import { CartLine, selectCartCount, selectCartTotal, useCartStore } from '@features/cart'
+import { usePlaceOrderMutation } from '@entities/order'
+import { selectIsAuthenticated } from '@entities/session'
+import {
+  CartLine,
+  cartCleared,
+  cartItemRemoved,
+  cartQuantityChanged,
+  selectCartCount,
+  selectCartItems,
+  selectCartTotal,
+} from '@features/cart'
 import { getErrorMessage } from '@shared/api/fake-server'
+import { useAppDispatch, useAppSelector } from '@shared/lib/store'
 import { formatPrice, pluralize } from '@shared/lib/format'
 import { Button, ButtonLink } from '@shared/ui/button'
 import { StatusView } from '@shared/ui/status-view'
 import styles from './cart-page.module.css'
 
-type Checkout =
-  | { status: 'idle' }
-  | { status: 'submitting' }
-  | { status: 'error'; error: string }
-  | { status: 'done'; orderId: string; total: number }
+type Checkout = { status: 'idle' } | { status: 'error'; error: string } | { status: 'done'; orderId: string; total: number }
 
 export function CartPage() {
-  const items = useCartStore((state) => state.items)
-  const count = useCartStore(selectCartCount)
-  const total = useCartStore(selectCartTotal)
-  const setQuantity = useCartStore((state) => state.setQuantity)
-  const remove = useCartStore((state) => state.remove)
-  const clear = useCartStore((state) => state.clear)
+  const dispatch = useAppDispatch()
+  const items = useAppSelector(selectCartItems)
+  const count = useAppSelector(selectCartCount)
+  const total = useAppSelector(selectCartTotal)
+  const isAuthenticated = useAppSelector(selectIsAuthenticated)
 
   const [checkout, setCheckout] = useState<Checkout>({ status: 'idle' })
-  const submitting = checkout.status === 'submitting'
+  const [placeOrder, { isLoading: submitting }] = usePlaceOrderMutation()
+
+  const setQuantity = (productId: number, quantity: number) => dispatch(cartQuantityChanged({ productId, quantity }))
+  const remove = (productId: number) => dispatch(cartItemRemoved(productId))
+  const clear = () => dispatch(cartCleared())
 
   async function handleCheckout() {
-    // `total` and `items` are the snapshot of the render the user clicked in.
-    const orderTotal = total
-    setCheckout({ status: 'submitting' })
+    setCheckout({ status: 'idle' })
     try {
-      const { orderId } = await placeOrder(
+      const order = await placeOrder(
         items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
-      )
+      ).unwrap()
       clear()
-      setCheckout({ status: 'done', orderId, total: orderTotal })
+      setCheckout({ status: 'done', orderId: order.id, total: order.total })
     } catch (error) {
       setCheckout({ status: 'error', error: getErrorMessage(error) })
     }
@@ -55,6 +62,7 @@ export function CartPage() {
         <ButtonLink to="/" variant="primary">
           Continue shopping
         </ButtonLink>
+        <ButtonLink to="/profile">My orders</ButtonLink>
       </StatusView>
     )
   }
@@ -104,9 +112,16 @@ export function CartPage() {
               {checkout.error}
             </p>
           )}
-          <Button variant="primary" size="lg" onClick={handleCheckout} disabled={submitting}>
-            {submitting ? 'Placing order…' : 'Place order'}
-          </Button>
+          {isAuthenticated ? (
+            <Button variant="primary" size="lg" onClick={handleCheckout} disabled={submitting}>
+              {submitting ? 'Placing order…' : 'Place order'}
+            </Button>
+          ) : (
+            // Guests can fill a cart; ordering needs an account. They come back here after logging in.
+            <ButtonLink to="/login" search={{ redirect: '/cart' }} variant="primary" size="lg">
+              Log in to place order
+            </ButtonLink>
+          )}
           <Button variant="ghost" size="sm" onClick={clear} disabled={submitting}>
             Clear cart
           </Button>

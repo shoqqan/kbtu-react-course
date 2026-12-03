@@ -1,10 +1,14 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { selectCartCount, useCartStore } from '@features/cart'
+import { selectCartCount } from '@features/cart'
+import { selectCurrentUser, selectIsAuthenticated } from '@entities/session'
+import { useAppSelector } from '@shared/lib/store'
 import styles from './header.module.css'
 
 export function Header() {
   // The selector returns a number, so the header re-renders only when the count changes.
-  const cartCount = useCartStore(selectCartCount)
+  const cartCount = useAppSelector(selectCartCount)
+  const isAuthenticated = useAppSelector(selectIsAuthenticated)
+  const user = useAppSelector(selectCurrentUser)
   const pathname = useLocation({ select: (location) => location.pathname })
   // Product pages belong to the catalog section of the nav.
   const isCatalog = pathname === '/' || pathname.startsWith('/product/')
@@ -30,6 +34,15 @@ export function Header() {
           <Link to="/sell" className={styles.link} activeProps={{ className: styles.active }}>
             Sell an item
           </Link>
+          {isAuthenticated && user ? (
+            <Link to="/profile" className={styles.link} activeProps={{ className: styles.active }}>
+              👤 <span className={styles.userName}>{user.name}</span>
+            </Link>
+          ) : (
+            <Link to="/login" className={styles.link} activeProps={{ className: styles.active }}>
+              Log in
+            </Link>
+          )}
           <Link
             to="/cart"
             className={styles.cart}

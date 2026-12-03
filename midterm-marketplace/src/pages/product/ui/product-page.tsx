@@ -5,11 +5,13 @@ import {
   CONDITION_LABEL,
   ProductThumb,
   StockBadge,
-  useProduct,
+  useGetProductQuery,
   type Product,
 } from '@entities/product'
-import { selectQuantityOf, useCartStore } from '@features/cart'
-import { useFiltersStore } from '@features/catalog-filters'
+import { cartItemAdded, selectQuantityOf } from '@features/cart'
+import { categoryBrowsed } from '@features/catalog-filters'
+import { getErrorMessage, getErrorStatus } from '@shared/api/fake-server'
+import { useAppDispatch, useAppSelector } from '@shared/lib/store'
 import { formatPrice, formatRelativeDate } from '@shared/lib/format'
 import { Badge } from '@shared/ui/badge'
 import { Button, ButtonLink } from '@shared/ui/button'
@@ -24,31 +26,33 @@ interface ProductPageProps {
 
 /** The route renders this with `key={id}`, so opening another product resets all state below. */
 export function ProductPage({ id }: ProductPageProps) {
-  const { state, retry } = useProduct(id)
+  // Cached per id: going back to a product seen a moment ago shows it instantly.
+  // After an order the Product tag is invalidated, so the stock shown here refreshes by itself.
+  const { data: product, error, isLoading, isError, isFetching, refetch } = useGetProductQuery(id)
 
-  switch (state.status) {
-    case 'loading':
-      return <ProductPageSkeleton />
-    case 'not-found':
+  if (isLoading || (isError && isFetching)) return <ProductPageSkeleton />
+
+  if (isError) {
+    if (getErrorStatus(error) === 404) {
       return (
-        <StatusView icon="🕳️" title="Product not found" message={state.error}>
+        <StatusView icon="🕳️" title="Product not found" message={getErrorMessage(error)}>
           <ButtonLink to="/" variant="primary">
             Back to catalog
           </ButtonLink>
         </StatusView>
       )
-    case 'error':
-      return (
-        <StatusView icon="⚠️" tone="error" title="Couldn’t load the product" message={state.error}>
-          <Button variant="primary" onClick={retry}>
-            Try again
-          </Button>
-          <ButtonLink to="/">Back to catalog</ButtonLink>
-        </StatusView>
-      )
-    case 'success':
-      return <ProductDetails product={state.product} />
+    }
+    return (
+      <StatusView icon="⚠️" tone="error" title="Couldn’t load the product" message={getErrorMessage(error)}>
+        <Button variant="primary" onClick={refetch}>
+          Try again
+        </Button>
+        <ButtonLink to="/">Back to catalog</ButtonLink>
+      </StatusView>
+    )
   }
+
+  return product ? <ProductDetails product={product} /> : null
 }
 
 interface ProductDetailsProps {
@@ -57,22 +61,21 @@ interface ProductDetailsProps {
 
 function ProductDetails({ product }: ProductDetailsProps) {
   const navigate = useNavigate()
-  const inCart = useCartStore(selectQuantityOf(product.id))
-  const addToCart = useCartStore((state) => state.add)
-  const browseCategory = useFiltersStore((state) => state.browseCategory)
+  const dispatch = useAppDispatch()
+  const inCart = useAppSelector((state) => selectQuantityOf(state, product.id))
   const available = product.stock - inCart
 
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
 
   function handleAdd() {
-    addToCart(product, quantity)
+    dispatch(cartItemAdded({ product, quantity }))
     setJustAdded(true)
     setQuantity(1)
   }
 
   function handleBrowseCategory() {
-    browseCategory(product.category)
+    dispatch(categoryBrowsed(product.category))
     navigate({ to: '/' })
   }
 
